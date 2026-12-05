@@ -9,46 +9,45 @@ A touchless desktop audio and media controller built with OpenCV and MediaPipe. 
 
 ---
 
-## Why This Exists
+## Overview
 
-Most webcam gesture prototypes clutter the screen with raw skeletal overlays, lack visual hierarchy, and suffer from "exit spikes"—where lowering your hand out of frame accidentally cranks the volume to 100% or skips a track.
+Most webcam gesture prototypes clutter the screen with raw skeletal overlays, lack visual hierarchy, and suffer from accidental volume spikes when moving your hand out of frame. **Gesture Volume Control** turns the concept into a reliable daily utility by pairing a high-contrast heads-up display with a stateful gesture engine:
 
-**Gesture Volume Control** reimagines the prototype into a reliable daily utility by pairing a high-contrast heads-up display with a stateful gesture engine:
-- **Glanceable Camera HUD:** Keeps your mirrored live feed unobstructed while anchoring telemetry, status badges, and scale marks in a dark-slate overlay with mint/cyan accents.
-- **Orientation-Based Volume Lock:** Rotating your thumb-and-index line horizontal freezes the current volume while media continues playing, allowing you to rest or move your hand without losing your level.
-- **Jump-Free Resume:** Returning to a vertical pinch orientation resumes smoothly from the held volume level—even if your finger spacing drifted while locked.
-- **Debounced Media Poses:** Static playback gestures require a steady dwell window before triggering a single command, then lock until your hand leaves the pose.
+- **Glanceable Camera HUD:** Keeps the mirrored live feed unobstructed while anchoring telemetry, status badges, and scale marks in a dark-slate overlay with mint/cyan accents.
+- **Orientation-Based Volume Lock:** Rotating the thumb-and-index line horizontal freezes the current volume while media keeps playing, allowing you to rest or reposition your hand without losing your level.
+- **Jump-Free Resume:** Returning to a vertical pinch orientation resumes smoothly from the held volume level—even if your finger spacing changed while locked.
+- **Debounced Media Poses:** Static playback gestures require a steady dwell window before firing a single command, then wait for your hand to leave that pose before accepting another input.
 
 ---
 
 ## Interface & Visual Design
 
-The interface is built around legibility across varying lighting conditions without competing with the camera feed:
+The HUD is designed for legibility across bright and dim environments without competing with the camera feed:
 
-* **Color System:** Dark-slate HUD panels paired with mint/cyan active indicators keep text crisp over both bright windows and dim rooms. Red is strictly reserved for camera or audio backend errors so normal tracking never feels like a warning state.
-* **Top Status Bar:** Displays the application title, a real-time FPS counter, and high-contrast state pills (`Ready`, `Show your hand`, `Tracking`, `Volume Held`, `Paused`, `Error`).
-* **Right-Aligned Volume Meter:** A wide vertical gauge featuring tick marks, a prominent percentage readout, a visual volume-cap marker, and a live pinch-distance mapping indicator.
+* **Color System:** Dark-slate HUD panels paired with mint or cyan accents keep labels crisp over both bright and dark camera scenes. Red is reserved strictly for camera or audio errors so normal tracking never feels like a warning state.
+* **Top Status Bar:** Shows the application name, a real-time FPS readout, and high-contrast tracking states (`Ready`, `Show your hand`, `Tracking`, `Volume Held`, `Paused`, `Error`).
+* **Right-Aligned Volume Meter:** A wide vertical gauge featuring scale tick marks, a prominent percentage hierarchy, a visual maximum-volume cap marker, and a live pinch-distance mapping indicator.
 * **Compact Footer Guide:** Replaces multi-line clutter with a single scannable prompt:  
   `Spread fingers to raise · Pinch to lower · Space to pause · Q to quit`
-* **Active Mode & Pose Banner:** Displays the current interaction mode (`Volume`, `Held`, `Playing`, `Paused`) alongside real-time confirmation when a media pose registers.
+* **On-Screen Mode & Gesture Guide:** Displays active controls and current mode (`Volume`, `Held`, `Playing`, `Paused`) alongside clear on-screen confirmations when media poses trigger.
 
 ---
 
 ## Controls & State Machine
 
 ### 1. Continuous Volume Control (Thumb & Index Pinch)
-Volume adjustments are governed by both the **distance** between your thumb tip and index fingertip and the **angle** of the line connecting them:
+Volume adjustments are governed by both the **distance** between the thumb and index markers and the **angle** of the line connecting them:
 
 | Hand Orientation | Zone | System Behavior |
 | :--- | :--- | :--- |
-| **Vertical** | `Active Volume` | Spread thumb and index finger apart to raise volume; pinch together to lower. |
-| **Diagonal** | `Transition Buffer` | Deadzone angle that absorbs natural wrist tilt and prevents accidental mode toggles. |
-| **Horizontal** | `Volume Held` | Displays a lock icon (`Volume held`), freezes system audio at its exact level, and keeps media playing. |
+| **Vertical** | `Active Volume` | Spread fingers apart to raise volume; pinch together to lower. |
+| **Diagonal** | `Transition Buffer` | Deadzone angle that absorbs hand jitter and prevents accidental mode switching. |
+| **Horizontal** | `Volume Held` | Displays a lock icon (`Volume held`), freezes system audio at its current level, and lets playback continue. |
 
-> **Anti-Jump Protection:** When rotating from **Horizontal** back to **Vertical**, the controller recalibrates its reference baseline to the held volume rather than snapping to the new physical pinch distance.
+> **Anti-Jump Protection:** When turning the thumb-index line back to **Vertical**, the controller avoids sudden volume jumps by resuming directly from the held level rather than snapping to the new finger distance.
 
 ### 2. Discrete Media Poses
-To prevent accidental skips or pauses mid-gesture, each pose must be held steady for a brief confirmation window (`POSE_HOLD_SECONDS`), fires **once**, and requires returning to a neutral hand position before re-triggering:
+To prevent accidental skips or pauses mid-movement, the app waits until it recognizes a pose steadily, sends a single command, and waits for your hand to leave that pose before accepting another:
 
 | Hand Pose | Action | On-Screen Confirmation |
 | :--- | :--- | :--- |
@@ -58,24 +57,25 @@ To prevent accidental skips or pauses mid-gesture, each pose must be held steady
 | **Three Fingers Up** | Previous track | `Previous Track` |
 
 ### 3. Keyboard Shortcuts
-Reliable keyboard overrides remain active at all times in case lighting or camera framing interrupts tracking:
+Simple keyboard shortcuts remain available at all times in case hand tracking is unreliable:
 
 | Key | Function |
 | :--- | :--- |
-| `Space` | Toggle tracking pause / resume without closing the app |
-| `C` | Launch quick on-screen finger-span calibration |
-| `H` | Switch active handedness (`Left` / `Right`) |
-| `S` | Cycle sensitivity presets (`Steady`, `Normal`, `Fast`) |
+| `Space` | Pause / Resume gesture tracking without closing the app |
+| `C` | Launch quick on-screen finger-distance calibration |
+| `H` | Switch active handedness (`Left` / `Right`) or camera source |
+| `S` | Adjust sensitivity (`Steady`, `Normal`, `Fast`) |
 | `Q` | Quit application cleanly |
 
 ---
 
 ## Safety Guardrails & Calibration
 
-* **Maximum Volume Cap:** Set a hard ceiling (e.g., `85%`) so wide hand movements or sudden tracking re-acquisition can never blast audio unexpectedly.
-* **Tracking Loss Freeze:** If your hand leaves the frame or landmarks drop below confidence thresholds, volume changes immediately suspend until tracking stabilizes.
-* **Quick On-Screen Calibration:** Press `C` to follow a guided two-step prompt that records your natural minimum pinch and maximum comfortable spread, tailoring the response curve to your hand size and camera distance.
-* **Adjustable Sensitivity:** Scale the pinch-to-volume curve for fine-grained micro-adjustments or rapid full-range sweeps.
+* **Maximum Volume Cap:** Set a volume ceiling (e.g., `85%`) so large accidental gestures can never send the volume too high.
+* **Clear Tracking Loss Feedback:** Displays an indicator when your hand is lost or partially out of frame and suspends volume changes until tracking is stable again.
+* **Quick Calibration:** A short on-screen guide helps you map your comfortable minimum and maximum finger-distance range.
+* **Sensitivity Control:** Tune the response curve so volume changes are slower and steadier, or faster across the same hand movement.
+* **Handedness & Camera Options:** Switch between left and right hand tracking or select a different webcam source.
 
 ---
 
@@ -85,7 +85,7 @@ Reliable keyboard overrides remain active at all times in case lighting or camer
 * **Python 3.9+**
 * **Webcam** (built-in or external USB camera)
 * **OS Audio Backend:**
-  * **Windows:** `pycaw` + `comtypes` (Core Audio API)
+  * **Windows:** `pycaw` + `comtypes` (Windows Core Audio)
   * **macOS:** `osascript` / AppleScript system volume hooks
   * **Linux:** `pulsectl` or `amixer` (PulseAudio / ALSA)
 
