@@ -1,0 +1,41 @@
+# Configuration & Setup Guide
+
+All default runtime thresholds live in [`config.py`](../config.py). Edit values directly in `config.py` to tune behavior for your camera distance, hand size, and operating system.
+
+---
+
+## Calibration & Sensitivity
+
+### Quick On-Screen Calibration (`C`)
+Pressing `C` during runtime launches a two-step overlay prompt:
+1. **Pinch Minimum:** Hold your thumb and index finger in a comfortable closed pinch for 1.5 seconds.
+2. **Spread Maximum:** Open your thumb and index finger to your widest comfortable span for 1.5 seconds.
+
+These pixel distances normalize volume mapping across different webcam resolutions and sitting distances.
+
+### Sensitivity Curves (`SENSITIVITY_MULTIPLIER`)
+* **`0.6` (Steady):** Requires larger finger movements for fine-grained volume control.
+* **`1.0` (Normal):** Linear 1:1 mapping across your calibrated pinch range.
+* **`1.5` (Fast):** Reaches full volume range with compact finger movements.
+
+---
+
+## Orientation & Safety Thresholds
+
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `MAX_VOLUME_CAP` | `85` | Hard upper limit (0–100%) to prevent accidental loud spikes. |
+| `VERTICAL_ANGLE_MAX` | `35` | Maximum tilt (in degrees from vertical) allowed for active volume adjustment. |
+| `HORIZONTAL_ANGLE_MIN` | `55` | Minimum tilt (in degrees from vertical) required to engage `Volume Held`. |
+| `ORIENTATION_DWELL_SEC` | `0.30` | Seconds the hand must hold horizontal/vertical orientation before switching modes. |
+| `POSE_HOLD_SECONDS` | `0.45` | Seconds a static media pose must remain steady before sending a command. |
+| `SMOOTHING_FACTOR` | `0.25` | Exponential moving average weight (`0.0–1.0`) to suppress landmark micro-jitter. |
+
+---
+
+## OS Audio Backend Setup
+
+### Windows
+Uses Windows Core Audio via `pycaw`:
+```bash
+pip install pycaw comtypes
